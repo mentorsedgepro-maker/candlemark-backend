@@ -23,6 +23,17 @@ export const walletRoutes: FastifyPluginAsync = async (app) => {
     return { accountId: a.id, type: a.type, currency: a.currency, available: (await balanceOf(a.id)).toString() };
   });
 
+  app.get('/pnl-today', async (req) => {
+    const a = await myAccount(req.user.sub);
+    const start = new Date();
+    start.setUTCHours(0, 0, 0, 0);
+    const r = await prisma.ledgerEntry.aggregate({
+      where: { accountId: a.id, refType: 'Trade', createdAt: { gte: start } },
+      _sum: { amount: true },
+    });
+    return { amount: (r._sum.amount ?? 0n).toString() };
+  });
+
   app.get('/ledger', async (req) => {
     const { type, limit, cursor } = q.parse(req.query);
     const a = await myAccount(req.user.sub);
